@@ -105,29 +105,68 @@ function useReveal() {
 /* ============================================
    Nav
    ============================================ */
+const NAV_LINKS = [
+  ["#concept", "CONCEPT"],
+  ["#tech", "TECH"],
+  ["#colorways", "COLORWAYS"],
+  ["#voice", "VOICE"],
+];
+
 function Nav() {
   const [scrolled, setScrolled] = useState(false);
+  const [open, setOpen] = useState(false);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+  useEffect(() => {
+    document.body.classList.toggle('menu-open', open);
+    return () => document.body.classList.remove('menu-open');
+  }, [open]);
   return (
-    <nav className={`nav${scrolled ? ' scrolled' : ''}`}>
-      <a className="nav__brand" href="#top">
-        <span className="nav__brand-mark"><span>PF</span></span>
-        <span>PUMP FURY ZONE</span>
-      </a>
-      <div className="nav__links">
-        <a href="#concept">CONCEPT</a>
-        <a href="#tech">TECH</a>
-        <a href="#colorways">COLORWAYS</a>
-        <a href="#voice">VOICE</a>
+    <>
+      <nav className={`nav${scrolled ? ' scrolled' : ''}`}>
+        <a className="nav__brand" href="#top" onClick={() => setOpen(false)}>
+          <span className="nav__brand-mark"><span>PF</span></span>
+          <span className="nav__brand-name">PUMP FURY ZONE</span>
+        </a>
+        <div className="nav__links">
+          {NAV_LINKS.map(([href, label]) => (
+            <a key={href} href={href}>{label}</a>
+          ))}
+        </div>
+        <div className="nav__right">
+          <a className="nav__cta" href="#order">
+            予約する <IconArrow />
+          </a>
+          <button
+            className={`nav__burger${open ? ' open' : ''}`}
+            aria-label="メニュー"
+            aria-expanded={open}
+            onClick={() => setOpen(v => !v)}
+          >
+            <span /><span />
+          </button>
+        </div>
+      </nav>
+      <div className={`mobnav${open ? ' open' : ''}`}>
+        {NAV_LINKS.map(([href, label], i) => (
+          <a
+            key={href}
+            href={href}
+            style={{ transitionDelay: open ? `${0.08 + i * 0.05}s` : '0s' }}
+            onClick={() => setOpen(false)}
+          >{label}</a>
+        ))}
+        <a
+          className="mobnav__cta"
+          href="#order"
+          style={{ transitionDelay: open ? '0.32s' : '0s' }}
+          onClick={() => setOpen(false)}
+        >予約する <IconArrow /></a>
       </div>
-      <a className="nav__cta" href="#order">
-        予約する <IconArrow />
-      </a>
-    </nav>
+    </>
   );
 }
 
@@ -138,7 +177,7 @@ function Hero() {
   return (
     <section className="hero" id="top">
       <div className="hero__video">
-        <video src="assets/hero-video.mp4" autoPlay muted loop playsInline />
+        <video src="assets/hero-video.mp4" autoPlay muted loop playsInline poster="assets/kv-01.png" aria-hidden="true" />
       </div>
       <div className="hero__overlay" />
       <div className="hero__streaks"><SVGStreaks /></div>
@@ -146,7 +185,7 @@ function Hero() {
       <div className="hero__content">
         <div className="hero__eyebrow">
           <span className="dot" />
-          <span>NEW DROP / 2026.06.07</span>
+          <span>NEW DROP / 2026.07.07</span>
         </div>
 
         <h1 className="hero__title">
@@ -310,7 +349,7 @@ function Showcase() {
     <section className="showcase" id="tech">
       <div className="showcase__row">
         <div className="showcase__media reveal">
-          <img src="assets/kv-01.png" alt="PUMP FURY ZONE — speed" />
+          <img src="assets/kv-01.png" alt="PUMP FURY ZONE — speed" loading="lazy" decoding="async" />
         </div>
         <div className="showcase__text reveal" data-delay="1">
           <div className="showcase__chip">DETAIL — 01</div>
@@ -345,7 +384,7 @@ function Showcase() {
 
       <div className="showcase__row reverse">
         <div className="showcase__media reveal">
-          <img src="assets/kv-02.png" alt="PUMP FURY ZONE — unique" />
+          <img src="assets/kv-02.png" alt="PUMP FURY ZONE — unique" loading="lazy" decoding="async" />
         </div>
         <div className="showcase__text reveal" data-delay="1">
           <div className="showcase__chip">DETAIL — 02</div>
@@ -474,6 +513,16 @@ function Colorways() {
     }, 280);
   };
 
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.target instanceof Element && e.target.closest('input, textarea, select')) return;
+      if (e.key === 'ArrowRight') select((idx + 1) % COLORWAYS.length);
+      if (e.key === 'ArrowLeft') select((idx - 1 + COLORWAYS.length) % COLORWAYS.length);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [idx]);
+
   return (
     <section className="colorways" id="colorways">
       <div className="section__header reveal" style={{ maxWidth: 1400, margin: '0 auto 64px' }}>
@@ -535,13 +584,18 @@ function Colorways() {
               SIZE (CM)
             </div>
             <div className="colorways__sizes">
-              {SIZES.map(s => (
-                <button
-                  key={s}
-                  className={`size${s === size ? ' active' : ''}${(s === "25.0" || s === "29.0") ? ' oos' : ''}`}
-                  onClick={() => (s !== "25.0" && s !== "29.0") && setSize(s)}
-                >{s}</button>
-              ))}
+              {SIZES.map(s => {
+                const oos = s === "25.0" || s === "29.0";
+                return (
+                  <button
+                    key={s}
+                    className={`size${s === size ? ' active' : ''}${oos ? ' oos' : ''}`}
+                    disabled={oos}
+                    aria-pressed={s === size}
+                    onClick={() => setSize(s)}
+                  >{s}</button>
+                );
+              })}
             </div>
           </div>
 
@@ -602,15 +656,15 @@ function useCountdown(target) {
 }
 
 function CTA() {
-  // 2026-06-07 launch
-  const target = useMemo(() => new Date('2026-06-07T10:00:00+09:00').getTime(), []);
+  // 2026-07-07 launch
+  const target = useMemo(() => new Date('2026-07-07T10:00:00+09:00').getTime(), []);
   const { d, h, m, s } = useCountdown(target);
 
   return (
     <section className="cta" id="order">
       <div className="cta__bg" />
       <div className="cta__inner">
-        <div className="cta__small reveal">LIMITED RELEASE — 2026.06.07 10:00 JST</div>
+        <div className="cta__small reveal">LIMITED RELEASE — 2026.07.07 10:00 JST</div>
         <h2 className="cta__big reveal" data-delay="1">
           <span className="hl">武器</span>を、手に入れろ。
         </h2>
